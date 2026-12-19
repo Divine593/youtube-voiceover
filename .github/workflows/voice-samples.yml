@@ -53,10 +53,13 @@ jobs:
           import unidic_lite
           default_dir = Path(unidic.DICDIR)
           default_dir.mkdir(parents=True, exist_ok=True)
-          config = default_dir / "mecabrc"
-          config.write_text(f"dicdir = {unidic_lite.DICDIR}\n", encoding="utf-8")
-          print(f"MeCab config: {config}")
+          config_text = f"dicdir = {unidic_lite.DICDIR}\n"
+          for filename in ("mecabrc", "dicrc"):
+              config = default_dir / filename
+              config.write_text(config_text, encoding="utf-8")
+              print(f"Created MeCab config: {config}")
           print(f"Dictionary: {unidic_lite.DICDIR}")
+          assert (Path(unidic_lite.DICDIR) / "dicrc").exists()
           PY
 
       - name: Generate voice auditions
