@@ -52,14 +52,26 @@ jobs:
           import unidic
           import unidic_lite
           default_dir = Path(unidic.DICDIR)
+          lite_dir = Path(unidic_lite.DICDIR)
           default_dir.mkdir(parents=True, exist_ok=True)
-          config_text = f"dicdir = {unidic_lite.DICDIR}\n"
-          for filename in ("mecabrc", "dicrc"):
-              config = default_dir / filename
-              config.write_text(config_text, encoding="utf-8")
-              print(f"Created MeCab config: {config}")
-          print(f"Dictionary: {unidic_lite.DICDIR}")
-          assert (Path(unidic_lite.DICDIR) / "dicrc").exists()
+          # MeCab's compiled-in default points at unidic.DICDIR. Populate that
+          # exact directory with the complete unidic-lite dictionary instead
+          # of relying on a dicdir setting that this build is not honoring.
+          for item in lite_dir.iterdir():
+              target = default_dir / item.name
+              if target.exists() or target.is_symlink():
+                  if target.is_dir() and not target.is_symlink():
+                      continue
+                  target.unlink()
+              target.symlink_to(item, target_is_directory=item.is_dir())
+          config = default_dir / "mecabrc"
+          config.write_text(f"dicdir = {default_dir}\n", encoding="utf-8")
+          assert (default_dir / "dicrc").exists()
+          assert (default_dir / "sys.dic").exists()
+          print(f"MeCab dictionary linked into compiled default path: {default_dir}")
+          import MeCab
+          tagger = MeCab.Tagger()
+          assert tagger.parse("テスト")
           PY
 
       - name: Generate voice auditions
