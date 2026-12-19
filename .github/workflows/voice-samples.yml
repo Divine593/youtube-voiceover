@@ -47,7 +47,11 @@ jobs:
 
       - name: Configure MeCab dictionary
         run: |
-          echo "MECABRC=$(python -c 'import unidic_lite; print(unidic_lite.DICDIR + "/mecabrc")')" >> "$GITHUB_ENV"
+          DICT_DIR="$(python -c 'import unidic_lite; print(unidic_lite.DICDIR)')"
+          printf 'dicdir = %s\n' "$DICT_DIR" > "$RUNNER_TEMP/mecabrc"
+          echo "MECABRC=$RUNNER_TEMP/mecabrc" >> "$GITHUB_ENV"
+          echo "MeCab dictionary configured at $DICT_DIR"
+          test -d "$DICT_DIR"
 
       - name: Generate voice auditions
         run: python generate_voice_samples.py
