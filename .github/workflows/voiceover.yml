@@ -1,0 +1,45 @@
+name: Generate YouTube voiceover
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "YouTube script"
+      - ".github/workflows/voiceover.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out script
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Edge TTS
+        run: python -m pip install --upgrade edge-tts
+
+      - name: Generate MP3 narration
+        run: |
+          edge-tts --file "YouTube script" --voice en-US-AndrewNeural --rate="+0%" --write-media "Eli-Navarro-Story-Voiceover.mp3"
+
+      - name: Verify MP3
+        run: |
+          test -s "Eli-Navarro-Story-Voiceover.mp3"
+          file "Eli-Navarro-Story-Voiceover.mp3"
+
+      - name: Upload downloadable MP3
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eli-Navarro-Story-Voiceover
+          path: Eli-Navarro-Story-Voiceover.mp3
+          if-no-files-found: error
+          retention-days: 30
