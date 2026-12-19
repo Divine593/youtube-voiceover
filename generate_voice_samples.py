@@ -12,7 +12,7 @@ last_stop = max(preview.rfind("."), preview.rfind("!"), preview.rfind("?"))
 if last_stop > 500:
     preview = preview[:last_stop + 1]
 
-print(f"Rendering {len(preview)} characters across several MeloTTS delivery profiles.")
+print(f"Rendering {len(preview)} characters across several MeloTTS delivery profiles. (audition workflow trigger)")
 model = TTS(language="EN", device="cpu")
 speakers = model.hps.data.spk2id
 
