@@ -15,7 +15,7 @@ print(f"Generating {len(text):,} characters with Kokoro voice {VOICE}...")
 pipeline = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M", device="cpu")
 parts = []
 for index, (graphemes, phonemes, audio) in enumerate(
-    pipeline(text, voice=VOICE, speed=0.96, split_pattern=r"\\n+"), start=1
+    pipeline(text, voice=VOICE, speed=0.96, split_pattern=r"\n+"), start=1
 ):
     if audio is None or len(audio) == 0:
         continue
