@@ -1,20 +1,25 @@
-name: Generate YouTube voiceover
+name: Generate Kokoro YouTube voiceover
 
 on:
   push:
     branches: [main]
     paths:
       - "YouTube script"
+      - "generate_voiceover.py"
       - ".github/workflows/voiceover.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: kokoro-voiceover
+  cancel-in-progress: true
+
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Check out script
         uses: actions/checkout@v4
@@ -22,24 +27,33 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
+          cache: pip
 
-      - name: Install Edge TTS
-        run: python -m pip install --upgrade edge-tts
-
-      - name: Generate MP3 narration
+      - name: Install audio tools
         run: |
-          edge-tts --file "YouTube script" --voice en-US-AndrewNeural --rate="+0%" --write-media "Eli-Navarro-Story-Voiceover.mp3"
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng ffmpeg
 
-      - name: Verify MP3
+      - name: Install CPU-only PyTorch and Kokoro
         run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "kokoro>=0.9.4" "soundfile>=0.12"
+
+      - name: Generate narration
+        run: python generate_voiceover.py
+
+      - name: Encode MP3
+        run: |
+          ffmpeg -y -i "Eli-Navarro-Story-Voiceover.wav" -codec:a libmp3lame -b:a 192k "Eli-Navarro-Story-Voiceover.mp3"
           test -s "Eli-Navarro-Story-Voiceover.mp3"
-          file "Eli-Navarro-Story-Voiceover.mp3"
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "Eli-Navarro-Story-Voiceover.mp3"
 
       - name: Upload downloadable MP3
         uses: actions/upload-artifact@v4
         with:
-          name: Eli-Navarro-Story-Voiceover
+          name: Eli-Navarro-Kokoro-Voiceover
           path: Eli-Navarro-Story-Voiceover.mp3
           if-no-files-found: error
           retention-days: 30
