@@ -14,12 +14,12 @@ permissions:
 
 concurrency:
   group: voice-auditions
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   audition:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out script
         uses: actions/checkout@v4
@@ -28,6 +28,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+
+      - name: Cache downloaded speech models
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/nltk_data
+          key: melotts-models-${{ runner.os }}-py310-v1
 
       - name: Install audio tools
         run: |
@@ -75,7 +83,14 @@ jobs:
           PY
 
       - name: Generate voice auditions
-        run: python generate_voice_samples.py
+        env:
+          HF_HOME: ~/.cache/huggingface
+          NLTK_DATA: ~/nltk_data
+          PYTHONUNBUFFERED: "1"
+          OMP_NUM_THREADS: "2"
+          MKL_NUM_THREADS: "2"
+          OPENBLAS_NUM_THREADS: "2"
+        run: python -u generate_voice_samples.py
 
       - name: Convert auditions to MP3
         run: |
